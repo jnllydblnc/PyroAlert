@@ -1,24 +1,43 @@
 # PyroAlert
 
-PyroAlert is a fire and environmental monitoring project. The code currently in the repository implements a Node.js backend that reads device telemetry over MQTT, saves readings to PostgreSQL, and broadcasts them to connected dashboards with Socket.IO.
+PyroAlert is a real-time fire and smoke monitoring system for IoT sensors. The project combines:
+
+- a Node.js + Express backend
+- PostgreSQL persistence
+- MQTT telemetry ingestion
+- Socket.IO live updates for a web dashboard
+- a static frontend dashboard for monitoring sensor conditions and alerts
+
+This repository is currently structured as a working prototype for a fire detection and monitoring dashboard.
 
 ## Project structure
 
-- `backend/` — Express API, PostgreSQL connection, and MQTT/Socket.IO integration.
-- `database/` — reserved for database setup files; no schema or migrations are included yet.
-- `esp32/` — reserved for ESP32 firmware; no firmware files are included yet.
-- `frontend/` — reserved for the dashboard; no frontend files are included yet.
-- `docs/` — reserved for project documentation.
+- `backend/` — Express API, PostgreSQL connection, MQTT listeners, and Socket.IO server.
+- `frontend/` — static dashboard built with HTML, Bootstrap, and JavaScript.
+- `database/` — intended for database scripts and schema files.
+- `esp32/` — intended for ESP32 firmware or hardware integration.
+- `docs/` — project documentation and design notes.
+
+## Features
+
+- MQTT topic subscription for sensor telemetry
+- PostgreSQL storage for device and sensor data
+- device online/offline monitoring based on heartbeat/last-seen timestamps
+- active alert generation for flame, smoke, and temperature triggers
+- real-time dashboard updates through Socket.IO
+- responsive monitoring UI with charts and alert summaries
 
 ## Requirements
 
-- Node.js and npm
+- Node.js 18+
+- npm
 - PostgreSQL
-- An MQTT broker (for example, a local Mosquitto broker)
+- an MQTT broker such as Mosquitto
+- a browser to open the dashboard
 
 ## Backend setup
 
-In PowerShell, from the project root:
+From the project root:
 
 ```powershell
 cd backend
@@ -26,33 +45,101 @@ Copy-Item .env.example .env
 npm install
 ```
 
-Edit `backend/.env` and set the PostgreSQL credentials and MQTT broker address for your environment. The example defaults assume PostgreSQL at `localhost:5432` and an MQTT broker at `localhost:1883`.
+Edit `backend/.env` and set the values for your database and broker.
 
-The backend expects a PostgreSQL database with a `devices` table containing `device_id`, `device_name`, `device_code`, `location`, `status`, `last_seen`, and `created_at` columns, and a `sensor_readings` table containing `reading_id`, `device_id`, `temperature`, `humidity`, `smoke_value`, and `flame_detected` columns. No schema or migration files are currently provided.
+Example configuration:
 
-Start the backend in development mode (auto-restarts on file changes):
+```env
+PORT=5000
+FRONTEND_URL=http://localhost:5500
+DB_HOST=localhost
+DB_PORT=5432
+DB_NAME=pyroalert_db
+DB_USER=postgres
+DB_PASSWORD=your_database_password
+MQTT_BROKER_URL=mqtt://localhost:1883
+MQTT_CLIENT_ID=pyroalert_backend
+MQTT_USERNAME=
+MQTT_PASSWORD=
+```
+
+Keep `.env` local and do not commit it.
+
+## Database setup
+
+The backend expects PostgreSQL tables for devices, sensor readings, and alerts.
+
+A minimal schema is:
+
+```sql
+CREATE TABLE devices (
+  device_id SERIAL PRIMARY KEY,
+  device_name VARCHAR(100) NOT NULL,
+  device_code VARCHAR(50) UNIQUE NOT NULL,
+  location VARCHAR(150),
+  status VARCHAR(20) DEFAULT 'offline',
+  last_seen TIMESTAMPTZ,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE sensor_readings (
+  reading_id SERIAL PRIMARY KEY,
+  device_id INTEGER NOT NULL REFERENCES devices(device_id),
+  temperature DECIMAL(5,2) NOT NULL,
+  humidity DECIMAL(5,2) NOT NULL,
+  smoke_value INTEGER NOT NULL,
+  flame_detected BOOLEAN NOT NULL,
+  recorded_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE alerts (
+  alert_id SERIAL PRIMARY KEY,
+  device_id INTEGER NOT NULL REFERENCES devices(device_id),
+  alert_type VARCHAR(50) NOT NULL,
+  severity VARCHAR(20) NOT NULL,
+  message TEXT NOT NULL,
+  status VARCHAR(20) DEFAULT 'active',
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  resolved_at TIMESTAMPTZ
+);
+```
+
+The backend will fail to start if these tables are missing or if the configured PostgreSQL database is unavailable.
+
+## Start the backend
+
+Use development mode:
 
 ```powershell
+cd backend
 npm run dev
 ```
 
-Or start it normally:
+Or run the server directly:
 
 ```powershell
+cd backend
 npm start
 ```
 
-The API listens on port `5000` by default. Override this with `PORT` in `.env`.
+By default, the API listens on port `5000`.
 
-## API
+## API endpoints
 
-- `GET /api/health` — returns backend status and a timestamp.
-- `GET /api/devices` — lists registered devices.
-- `GET /api/devices/:id` — returns a device by numeric ID.
+- `GET /api/health` — returns backend health and timestamp
+- `GET /api/devices` — returns all registered devices
+- `GET /api/devices/:id` — returns a single device by ID
+- `GET /api/alerts` — returns active alerts
 
-## Device telemetry
+## MQTT telemetry format
 
-The backend subscribes to `pyroalert/devices/+/telemetry` at QoS 1. Publish a JSON message with this shape, replacing `{device_code}` in the topic with a registered device's code:
+The backend listens for telemetry on:
+
+```text
+pyroalert/devices/<device_code>/telemetry
+```
+
+Example JSON payload:
 
 ```json
 {
@@ -63,24 +150,53 @@ The backend subscribes to `pyroalert/devices/+/telemetry` at QoS 1. Publish a JS
 }
 ```
 
-Temperature must be between -40 and 125, humidity between 0 and 100, `smoke_value` an integer between 0 and 4095, and `flame_detected` a boolean. Valid readings update the device's online status and last-seen time, are saved to PostgreSQL, and are broadcast to connected Socket.IO clients as the `sensor:reading` event.
+Validation is enforced in the backend:
 
-## Configuration
+- temperature: `-40` to `125`
+- humidity: `0` to `100`
+- smoke_value: integer from `0` to `4095`
+- flame_detected: boolean
 
-See `backend/.env.example` for the available settings:
+Valid telemetry is stored in PostgreSQL and broadcast to the frontend as the `sensor:reading` Socket.IO event.
 
-| Variable | Purpose | Default |
-| --- | --- | --- |
-| `PORT` | Backend HTTP port | `5000` |
-| `FRONTEND_URL` | Socket.IO allowed origin | `*` |
-| `DB_HOST` | PostgreSQL host | — |
-| `DB_PORT` | PostgreSQL port | `5432` |
-| `DB_NAME` | PostgreSQL database name | — |
-| `DB_USER` | PostgreSQL username | — |
-| `DB_PASSWORD` | PostgreSQL password | — |
-| `MQTT_BROKER_URL` | MQTT broker URL | `mqtt://localhost:1883` |
-| `MQTT_CLIENT_ID` | MQTT client ID | `pyroalert_backend` |
-| `MQTT_USERNAME` | Optional MQTT username | — |
-| `MQTT_PASSWORD` | Optional MQTT password | — |
+## Alert behavior
 
-Keep credentials in `.env`; do not commit that file.
+The backend can generate alerts for:
+
+- `FLAME_DETECTED`
+- `HIGH_SMOKE`
+- `HIGH_TEMPERATURE`
+
+Alert conditions are resolved when the corresponding condition is no longer active.
+
+## Run the frontend dashboard
+
+The frontend is a static site under `frontend/`.
+
+From the project root, open `frontend/index.html` in a browser, or serve the folder with any lightweight static server such as VS Code Live Server.
+
+Important: the frontend currently connects to a hardcoded backend URL in `frontend/assets/js/socket.js`:
+
+```js
+const BACKEND_URL = "http://192.168.0.100:5000";
+```
+
+Update that URL to match your backend host if it is running on another machine or port.
+
+## Environment notes
+
+The application is configured for local development. For network deployment, update:
+
+- `FRONTEND_URL` in `backend/.env`
+- `BACKEND_URL` in `frontend/assets/js/socket.js`
+- PostgreSQL host and MQTT broker addresses as needed
+
+## Troubleshooting
+
+- If the backend fails to start, confirm PostgreSQL is running and the database exists.
+- If telemetry is not appearing, verify the MQTT broker is active and the topic is `pyroalert/devices/<device_code>/telemetry`.
+- If the dashboard cannot connect, ensure the frontend is pointing to the correct backend URL and the backend is listening on the expected port.
+
+## Current status
+
+This project is a functional prototype for fire and smoke monitoring. It includes the backend logic, live alert handling, database integration, and a browser dashboard. ESP32 firmware and database migration scripts are still planned or pending.
