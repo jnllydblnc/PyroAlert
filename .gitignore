@@ -22,5 +22,12 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# Firmware secrets
+# Firmware confidential credentials
 secrets.h
+
+# Arduino build files
+*.bin
+*.elf
+*.hex
+*.map
+build/
