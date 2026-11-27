@@ -33,6 +33,7 @@ function connectToBackend() {
 
         // Load existing alerts and current device status
         loadActiveAlerts();
+        loadAlertHistory();
         loadDeviceStatus();
     });
 
@@ -71,6 +72,7 @@ function connectToBackend() {
         console.log("New alert received:", alert);
 
         loadActiveAlerts();
+        loadAlertHistory();
     });
 
     // Receive resolved alert
@@ -78,6 +80,7 @@ function connectToBackend() {
         console.log("Alert resolved:", alert);
 
         loadActiveAlerts();
+        loadAlertHistory();
     });
 }
 
@@ -149,8 +152,90 @@ async function loadActiveAlerts() {
 }
 
 // =========================================
-// EXPOSE FUNCTIONS
+// FETCH ALERT HISTORY
 // =========================================
+
+let historyRequestId = 0;
+
+async function loadAlertHistory() {
+    const requestId = ++historyRequestId;
+
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/api/alerts/history`,
+            { cache: "no-store" }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `HTTP error: ${response.status}`
+            );
+        }
+
+        const result = await response.json();
+
+        if (
+            !result.success ||
+            !Array.isArray(result.data)
+        ) {
+            throw new Error(
+                result.message ||
+                "Invalid alert history response"
+            );
+        }
+
+        // Ignore outdated responses
+        if (requestId !== historyRequestId) return;
+
+        if (
+            typeof window.renderAlertHistory === "function"
+        ) {
+            window.renderAlertHistory(result.data);
+        }
+
+        console.log(
+            "Alert history loaded:",
+            result.count
+        );
+
+    } catch (error) {
+        if (requestId !== historyRequestId) return;
+
+        console.error(
+            "Error loading alert history:",
+            error.message
+        );
+
+        const tbody =
+            document.getElementById("alertHistoryBody");
+
+        if (tbody) {
+            tbody.replaceChildren();
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 7;
+            cell.className = "history-empty text-danger";
+            cell.textContent =
+                "Unable to load alert history. Please refresh.";
+
+            row.appendChild(cell);
+            tbody.appendChild(row);
+        }
+
+        setText("historyAlertCount", "Unavailable");
+        setText("historyPageInfo", "History unavailable");
+
+        const prev = document.getElementById("historyPrevBtn");
+        const next = document.getElementById("historyNextBtn");
+
+        if (prev) prev.disabled = true;
+        if (next) next.disabled = true;
+    }
+}
+
+window.loadAlertHistory = loadAlertHistory;
 
 window.connectToBackend = connectToBackend;
 window.loadActiveAlerts = loadActiveAlerts;

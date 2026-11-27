@@ -239,12 +239,318 @@ function initializeDashboard() {
 
     renderAlerts([]);
 
-    // Initial backend connection status
+    initializeAlertHistory();
+
     updateConnectionStatus("disconnected");
 
-    // Initial device status
     updateDeviceStatus("offline");
 }
+
+
+// =========================================
+// ALERT HISTORY CONTROLLER
+// =========================================
+
+let alertHistoryRecords = [];
+let historyCurrentPage = 1;
+
+const HISTORY_PAGE_SIZE = 10;
+
+// Format timestamps in Philippine time
+function formatHistoryDate(timestamp) {
+    if (!timestamp) return "—";
+
+    const date = new Date(timestamp);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Unavailable";
+    }
+
+    return date.toLocaleString("en-PH", {
+        timeZone: "Asia/Manila",
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hour12: true
+    });
+}
+
+// Store alert history received from backend
+function renderAlertHistory(alerts) {
+    alertHistoryRecords = Array.isArray(alerts)
+        ? alerts
+        : [];
+
+    renderHistoryTable();
+}
+
+// Apply filters
+function getFilteredHistory() {
+    const typeFilter =
+        document.getElementById("historyTypeFilter");
+
+    const statusFilter =
+        document.getElementById("historyStatusFilter");
+
+    const selectedType = typeFilter?.value || "all";
+    const selectedStatus = statusFilter?.value || "all";
+
+    return alertHistoryRecords.filter((alert) => {
+        const matchesType =
+            selectedType === "all" ||
+            alert.alert_type === selectedType;
+
+        const matchesStatus =
+            selectedStatus === "all" ||
+            alert.status === selectedStatus;
+
+        return matchesType && matchesStatus;
+    });
+}
+
+// Create a safe table cell
+function createHistoryCell(value) {
+    const cell = document.createElement("td");
+
+    cell.textContent = value ?? "—";
+
+    return cell;
+}
+
+// Create severity and status labels
+function createHistoryBadge(value, category) {
+    const badge = document.createElement("span");
+
+    const normalizedValue = String(
+        value || "unknown"
+    ).toLowerCase();
+
+    badge.className = "history-badge";
+
+    const allowedClasses = [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "active",
+        "resolved"
+    ];
+
+    if (allowedClasses.includes(normalizedValue)) {
+        badge.classList.add(
+            `${category}-${normalizedValue}`
+        );
+    }
+
+    badge.textContent =
+        normalizedValue.charAt(0).toUpperCase() +
+        normalizedValue.slice(1);
+
+    return badge;
+}
+
+// Render the history table
+function renderHistoryTable() {
+    const tbody =
+        document.getElementById("alertHistoryBody");
+
+    if (!tbody) return;
+
+    const filtered = getFilteredHistory();
+
+    const totalRecords = filtered.length;
+
+    const totalPages = Math.max(
+        1,
+        Math.ceil(totalRecords / HISTORY_PAGE_SIZE)
+    );
+
+    historyCurrentPage = Math.min(
+        historyCurrentPage,
+        totalPages
+    );
+
+    const start =
+        (historyCurrentPage - 1) * HISTORY_PAGE_SIZE;
+
+    const end = Math.min(
+        start + HISTORY_PAGE_SIZE,
+        totalRecords
+    );
+
+    const pageRecords = filtered.slice(start, end);
+
+    tbody.replaceChildren();
+
+    setText(
+        "historyAlertCount",
+        `${totalRecords} records`
+    );
+
+    // Empty state
+    if (pageRecords.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 7;
+        cell.className = "history-empty";
+
+        cell.textContent =
+            alertHistoryRecords.length === 0
+                ? "No alert history recorded yet."
+                : "No alerts match the selected filters.";
+
+        row.appendChild(cell);
+        tbody.appendChild(row);
+
+    } else {
+        pageRecords.forEach((alert) => {
+            const row = document.createElement("tr");
+
+            // Alert ID
+            row.appendChild(
+                createHistoryCell(`#${alert.alert_id}`)
+            );
+
+            // Alert type
+            row.appendChild(
+                createHistoryCell(
+                    formatAlertType(alert.alert_type)
+                )
+            );
+
+            // Severity
+            const severityCell =
+                document.createElement("td");
+
+            severityCell.appendChild(
+                createHistoryBadge(
+                    alert.severity,
+                    "severity"
+                )
+            );
+
+            row.appendChild(severityCell);
+
+            // Message
+            const messageCell = createHistoryCell(
+                alert.message
+            );
+
+            messageCell.className = "history-message";
+
+            row.appendChild(messageCell);
+
+            // Status
+            const statusCell =
+                document.createElement("td");
+
+            statusCell.appendChild(
+                createHistoryBadge(
+                    alert.status,
+                    "status"
+                )
+            );
+
+            row.appendChild(statusCell);
+
+            // Triggered date
+            row.appendChild(
+                createHistoryCell(
+                    formatHistoryDate(alert.created_at)
+                )
+            );
+
+            // Resolved date
+            row.appendChild(
+                createHistoryCell(
+                    formatHistoryDate(alert.resolved_at)
+                )
+            );
+
+            tbody.appendChild(row);
+        });
+    }
+
+    // Pagination information
+    setText(
+        "historyPageInfo",
+        totalRecords === 0
+            ? "Showing 0 records"
+            : `Showing ${start + 1}–${end} of ${totalRecords} records`
+    );
+
+    const prevBtn =
+        document.getElementById("historyPrevBtn");
+
+    const nextBtn =
+        document.getElementById("historyNextBtn");
+
+    if (prevBtn) {
+        prevBtn.disabled = historyCurrentPage <= 1;
+    }
+
+    if (nextBtn) {
+        nextBtn.disabled =
+            historyCurrentPage >= totalPages;
+    }
+}
+
+// Initialize history controls
+function initializeAlertHistory() {
+    const typeFilter =
+        document.getElementById("historyTypeFilter");
+
+    const statusFilter =
+        document.getElementById("historyStatusFilter");
+
+    const prevBtn =
+        document.getElementById("historyPrevBtn");
+
+    const nextBtn =
+        document.getElementById("historyNextBtn");
+
+    function resetFilters() {
+        historyCurrentPage = 1;
+        renderHistoryTable();
+    }
+
+    typeFilter?.addEventListener(
+        "change",
+        resetFilters
+    );
+
+    statusFilter?.addEventListener(
+        "change",
+        resetFilters
+    );
+
+    prevBtn?.addEventListener("click", () => {
+        if (historyCurrentPage > 1) {
+            historyCurrentPage--;
+            renderHistoryTable();
+        }
+    });
+
+    nextBtn?.addEventListener("click", () => {
+        const totalPages = Math.ceil(
+            getFilteredHistory().length /
+            HISTORY_PAGE_SIZE
+        );
+
+        if (historyCurrentPage < totalPages) {
+            historyCurrentPage++;
+            renderHistoryTable();
+        }
+    });
+}
+
+// Expose history functions
+window.renderAlertHistory = renderAlertHistory;
+window.initializeAlertHistory = initializeAlertHistory;
 
 // Expose functions to other scripts
 window.initializeDashboard = initializeDashboard;

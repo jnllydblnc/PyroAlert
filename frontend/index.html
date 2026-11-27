@@ -59,7 +59,10 @@
                     Alerts
                     <span id="sidebarAlertCount" class="nav-count">0</span>
                 </a>
-
+                <a href="#alertHistory" class="nav-link">
+                    <i class="bi bi-clock-history"></i>
+                    Alert History
+                </a>                
                 <a href="#device" class="nav-link">
                     <i class="bi bi-cpu"></i>
                     Device
@@ -237,6 +240,108 @@
                                 </div>
                             </div>
                         </div>
+                    </div>
+
+                </div>
+
+                <!-- ALERT HISTORY -->
+                <div class="content-card history-card mt-4" id="alertHistory">
+
+                    <div class="card-heading">
+                        <div>
+                            <h5>
+                                <i class="bi bi-clock-history me-2"></i>
+                                Alert History
+                            </h5>
+                            <p>Recorded fire, smoke and temperature alerts</p>
+                        </div>
+
+                        <span id="historyAlertCount" class="history-count">
+                            0 records
+                        </span>
+                    </div>
+
+                    <!-- FILTERS -->
+                    <div class="history-filters">
+
+                        <select id="historyTypeFilter"
+                                class="form-select form-select-sm">
+                            <option value="all">All Alert Types</option>
+                            <option value="FLAME_DETECTED">Flame Detected</option>
+                            <option value="HIGH_SMOKE">High Smoke Level</option>
+                            <option value="HIGH_TEMPERATURE">High Temperature</option>
+                        </select>
+
+                        <select id="historyStatusFilter"
+                                class="form-select form-select-sm">
+                            <option value="all">All Statuses</option>
+                            <option value="active">Active</option>
+                            <option value="resolved">Resolved</option>
+                        </select>
+
+                        <button type="button"
+                                class="btn btn-outline-secondary btn-sm"
+                                onclick="loadAlertHistory()">
+                            <i class="bi bi-arrow-clockwise"></i>
+                            Refresh
+                        </button>
+
+                    </div>
+
+                    <!-- HISTORY TABLE -->
+                    <div class="table-responsive">
+                        <table class="table history-table align-middle">
+
+                            <thead>
+                                <tr>
+                                    <th>Alert ID</th>
+                                    <th>Alert Type</th>
+                                    <th>Severity</th>
+                                    <th>Message</th>
+                                    <th>Status</th>
+                                    <th>Triggered At</th>
+                                    <th>Resolved At</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="alertHistoryBody">
+                                <tr>
+                                    <td colspan="7" class="text-center py-4">
+                                        Loading alert history...
+                                    </td>
+                                </tr>
+                            </tbody>
+
+                        </table>
+                    </div>
+
+                    <!-- PAGINATION -->
+                    <div class="history-pagination">
+
+                        <span id="historyPageInfo">
+                            Showing 0 records
+                        </span>
+
+                        <div class="d-flex gap-2">
+
+                            <button type="button"
+                                    id="historyPrevBtn"
+                                    class="btn btn-outline-secondary btn-sm"
+                                    disabled>
+                                <i class="bi bi-chevron-left"></i>
+                                Previous
+                            </button>
+
+                            <button type="button"
+                                    id="historyNextBtn"
+                                    class="btn btn-outline-secondary btn-sm"
+                                    disabled>
+                                Next
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
+
+                        </div>
+
                     </div>
 
                 </div>
