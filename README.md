@@ -51,7 +51,7 @@ Example configuration:
 
 ```env
 PORT=5000
-FRONTEND_URL=http://localhost:5500
+FRONTEND_URL=http://localhost:5500/frontend
 DB_HOST=localhost
 DB_PORT=5432
 DB_NAME=pyroalert_db
@@ -178,7 +178,7 @@ From the project root, open `frontend/index.html` in a browser, or serve the fol
 Important: the frontend currently connects to a hardcoded backend URL in `frontend/assets/js/socket.js`:
 
 ```js
-const BACKEND_URL = "http://192.168.0.100:5000";
+const BACKEND_URL = "http://192.168.0.102:5000";
 ```
 
 Update that URL to match your backend host if it is running on another machine or port.

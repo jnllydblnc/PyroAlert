@@ -3,7 +3,7 @@
 // PYROALERT - SOCKET.IO CLIENT
 // =========================================
 
-const BACKEND_URL = "http://192.168.0.100:5000";
+const BACKEND_URL = "http://192.168.43.11:5000"; // Replace with your backend URL
 
 let pyroSocket = null;
 
