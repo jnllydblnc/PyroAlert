@@ -8,6 +8,36 @@ The system combines an ESP32 sensor node, MQTT telemetry, a Node.js/Express back
 
 **Live backend:** https://pyroalert-backend.onrender.com
 
+## System architecture
+
+```mermaid
+flowchart LR
+    A[ESP32 PyroAlert Node] -->|MQTT telemetry over TLS| B[MQTT Broker]
+    B -->|Sensor JSON payload| C[Node.js and Express Backend]
+    C -->|Readings, devices, alerts| D[(PostgreSQL Database)]
+    C -->|Live updates via Socket.IO| E[Web Dashboard]
+    E -->|REST API requests| C
+
+    subgraph Sensors
+        F[DHT22]
+        G[MQ-2]
+        H[Flame Sensor]
+    end
+
+    subgraph Local Hardware
+        I[OLED Display]
+        J[LED Indicators]
+        K[Buzzer]
+    end
+
+    F --> A
+    G --> A
+    H --> A
+    A --> I
+    A --> J
+    A --> K
+```
+
 ## Features
 
 - Reads temperature and humidity with a DHT22 sensor
