@@ -4,6 +4,10 @@ PyroAlert is an ESP32-based fire and smoke monitoring system with real-time dash
 
 The system combines an ESP32 sensor node, MQTT telemetry, a Node.js/Express backend, PostgreSQL, Socket.IO, and a static web dashboard.
 
+**Live frontend:** https://pyroalert-frontend.vercel.app/
+
+**Live backend:** https://pyroalert-backend.onrender.com
+
 ## Features
 
 - Reads temperature and humidity with a DHT22 sensor
@@ -155,7 +159,7 @@ TEMPERATURE_ALERT_THRESHOLD=45
 ```env
 PORT=5000
 NODE_ENV=production
-FRONTEND_URL=https://your-frontend.example.com
+FRONTEND_URL=https://pyroalert-frontend.vercel.app
 
 DB_MODE=cloud
 DATABASE_URL=postgresql://user:password@host:5432/database
@@ -252,6 +256,12 @@ npm run dev
 The backend listens on `0.0.0.0:<PORT>` and defaults to port `5000`.
 
 ## API
+
+Live API base:
+
+```text
+https://pyroalert-backend.onrender.com
+```
 
 | Method | Endpoint | Description |
 | --- | --- | --- |
