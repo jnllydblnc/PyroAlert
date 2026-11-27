@@ -10,14 +10,17 @@ node_modules/
 *.log
 npm-debug.log*
 
-# Build files
-dist/
-build/
+# Database backups
+*.backup
+*.dump
 
-# IDE
+# IDE settings
 .vscode/
 .idea/
 
-# Operating system
+# Operating system files
 .DS_Store
 Thumbs.db
+
+# Firmware secrets
+secrets.h
