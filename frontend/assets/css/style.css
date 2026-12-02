@@ -140,31 +140,46 @@ body {
     margin-top: 5px;
     color: var(--text-muted);
 }
-
 .connection-indicator {
     display: flex;
     align-items: center;
     gap: 9px;
     padding: 9px 14px;
     background: white;
+    color: #1e293b;
     border: 1px solid var(--border-color);
     border-radius: 30px;
     font-size: 12px;
     font-weight: 600;
 }
 
-.connection-dot {
+.connection-indicator strong {
+    color: #1e293b;
+}
+
+.connection-indicator small {
+    display: block;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 400;
+}
+
+.connection-dot,
+.connection-indicator .status-dot {
     width: 9px;
     height: 9px;
+    min-width: 9px;
     background: var(--warning);
     border-radius: 50%;
 }
 
-.connection-dot.connected {
+.connection-dot.connected,
+.connection-indicator .status-dot.online {
     background: var(--success);
 }
 
-.connection-dot.disconnected {
+.connection-dot.disconnected,
+.connection-indicator .status-dot.offline {
     background: var(--danger);
 }
 
